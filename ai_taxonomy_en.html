@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Taxonomy</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f8f8f6;color:#111;padding:16px;max-width:820px;margin:0 auto}
+h1{font-size:18px;margin-bottom:12px}
+input#s{width:100%;padding:8px 12px;font-size:13px;border:1px solid #ccc;border-radius:6px;margin-bottom:10px}
+#info{padding:10px 14px;background:#fff;border:1px solid #ddd;border-radius:8px;margin-bottom:10px;min-height:60px;font-size:12px;line-height:1.65;color:#333}
+#info b{font-size:13px;color:#111;display:block;margin-bottom:3px}
+#info i{font-size:11px;color:#888;display:block;margin-bottom:6px}
+.tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:6px;background:#f0f0ee;border:1px solid #ddd;color:#555;margin:3px 2px 0 0}
+.controls{margin-bottom:10px}
+.btn{padding:4px 10px;font-size:12px;border:1px solid #ccc;border-radius:5px;cursor:pointer;background:#fff;margin-right:6px}
+.row{display:flex;align-items:center;padding:2px 0;cursor:pointer;border-radius:4px}
+.row:hover{background:#efefed}
+.row.on{background:#e8f0fe}
+.tog{width:14px;font-size:9px;color:#999;text-align:center;flex-shrink:0}
+.en{font-weight:500;font-size:13px}
+.fa{font-size:11px;color:#777;direction:rtl;margin-left:4px}
+.sep{font-size:9px;color:#ccc;margin:0 3px}
+.bdg{font-size:10px;padding:1px 5px;border-radius:8px;background:#f0f0ee;border:1px solid #ddd;color:#666;margin-left:auto}
+.kids{border-left:1px solid #ddd;margin-left:13px}
+mark{background:#fef08a;color:#713f12;border-radius:2px}
+</style>
+</head>
+<body>
+<h1>🤖 Artificial Intelligence — Interactive Taxonomy</h1>
+<input type="text" id="s" placeholder="Search..." oninput="search(this.value)">
+<div id="info"><span style="color:#aaa">Click any node to see its description</span></div>
+<div class="controls">
+  <button class="btn" onclick="expandAll()">Expand all ↓</button>
+  <button class="btn" onclick="collapseAll()">Collapse all ↑</button>
+</div>
+<div id="tree"></div>
+<script>
+var nodes = [
+["root","Artificial Intelligence","Artificial Intelligence","","The field of computer science building systems that perceive, reason, learn, and act intelligently.","Broad Field,Computer Science,Perception,Reasoning,Learning",null],
+["classical","Classical AI","Classical AI","Rule-based","Pre-ML AI using explicit symbolic rules and logic designed by human experts.","Symbolic,Deterministic,Interpretable,Expert-designed","root"],
+["expert","Expert Systems","Expert Systems","","Rule-based systems encoding domain expertise with an inference engine; cannot learn from data.","if-then rules,Inference Engine,MYCIN,DENDRAL,Narrow domain","classical"],
+["search_alg","Search Algorithms","Search Algorithms","","Algorithms that explore state spaces to find goal-satisfying paths or decision sequences.","State space,Planning,Optimization,Graph traversal","classical"],
+["astar","A*","Smart Pathfinding","","Optimal informed search combining actual path cost g(n) with heuristic estimate h(n).","Heuristic,Optimal,GPS,Pathfinding,Admissible","search_alg"],
+["minimax","Minimax + Alpha-Beta","Game Decision-Making","","Two-player game tree search with Alpha-Beta pruning; powers chess engines like Stockfish.","Game theory,Zero-sum,Alpha-Beta,Chess,Pruning","search_alg"],
+["beam","Beam Search","Beam Search","","Greedy sequence search keeping only the top-k candidates at each step.","Greedy,Top-k,Sequence generation,Decoding,NLP","search_alg"],
+["kr","Knowledge Representation","Knowledge Representation","","Formal methods (logic, ontologies, knowledge graphs) for encoding knowledge for computer reasoning.","Logic,Ontology,Knowledge Graph,OWL,RDF,Semantic Web","classical"],
+["csp","Constraint Satisfaction","Constraint Satisfaction","","Problems solved by finding variable assignments that simultaneously satisfy all constraints.","CSP,Backtracking,Scheduling,Propagation,Sudoku","classical"],
+["ml","Machine Learning","Machine Learning","Data-driven","Systems that learn patterns from data without being explicitly programmed.","Generalization,Statistical,Pattern recognition,Supervised,Unsupervised,RL","root"],
+["classicml","Classical Machine Learning","Classical ML","","ML algorithms for structured data using manually engineered features; efficient and interpretable.","Tabular data,Feature engineering,Interpretable,Scikit-learn","ml"],
+["supervised","Supervised Learning","Supervised Learning","","Learning a mapping from inputs to labeled outputs for classification or regression.","Labeled data,Classification,Regression,Generalization","classicml"],
+["clf","Classification","Classification","","Predicts a discrete class label; evaluated by F1, MCC, and AUC-ROC.","Discrete output,F1,MCC,AUC-ROC,Imbalanced","supervised"],
+["logreg","Logistic Regression","Logistic Regression","","Linear classifier with sigmoid output; interpretable, fast, and a strong baseline.","Linear,Sigmoid,Interpretable,L1 L2,Baseline","clf"],
+["svm","SVM","Support Vector Machine","","Finds the maximum-margin hyperplane; uses kernel trick for non-linear boundaries.","Maximum margin,Kernel trick,RBF,HOG+SVM,High-dimensional","clf"],
+["rf","Random Forest","Random Forest","","Ensemble of decision trees trained on random feature subsets via bagging.","Ensemble,Bagging,Feature importance,Robust,Tabular","clf"],
+["xgb","XGBoost / LightGBM","Gradient Boosting","","Sequential gradient boosting with regularization; dominant on tabular Kaggle competitions.","Boosting,Sequential,Regularization,Kaggle,Missing values","clf"],
+["reg","Regression","Regression","","Predicts a continuous output; regularized with Ridge (L2) or Lasso (L1).","Continuous output,RMSE,Ridge,Lasso,R²","supervised"],
+["ltr","Learning-to-Rank","Learning to Rank","","Learns to rank items by relevance; used in search engines and recommendation systems.","Ranking,LambdaMART,Search engines,Relevance,Pairwise","supervised"],
+["unsupervised","Unsupervised Learning","Unsupervised Learning","","Discovers hidden structure in unlabeled data via clustering, dim. reduction, or density estimation.","Unlabeled,Structure discovery,Exploratory,Clustering,Dim reduction","classicml"],
+["clustering","Clustering","Clustering","","Groups similar data points; evaluated by silhouette score, NMI, and ARI.","Silhouette,NMI,Segmentation,Grouping","unsupervised"],
+["kmeans","K-Means","K-Means","","Assigns points to the nearest of K centroids iteratively until convergence.","Centroids,K-Means++,Spherical,Iterative,Lloyd's","clustering"],
+["dbscan","DBSCAN","Density Clustering","","Groups dense regions and marks sparse points as noise; no K required.","Density,Noise-robust,Arbitrary shapes,ε,minPts","clustering"],
+["hclust","Hierarchical Clustering","Hierarchical Clustering","","Builds a dendrogram of nested clusters bottom-up using Ward or other linkage.","Dendrogram,Agglomerative,Ward linkage,Hierarchical,No K needed","clustering"],
+["dimred","Dimensionality Reduction","Dimensionality Reduction","","Reduces feature count while preserving important structure for visualization or efficiency.","Curse of dimensionality,Manifold,Compression,Visualization","unsupervised"],
+["pca","PCA","PCA","","Finds orthogonal directions of maximum variance; linear, deterministic, and fast.","Eigenvectors,Variance,Orthogonal,Linear,Standardize","dimred"],
+["tsne","t-SNE","Data Visualization","","Maps high-dimensional data to 2D/3D preserving local neighborhood structure for visualization.","Visualization,Local structure,Perplexity,2D/3D,Embedding,EROVMUS-AI","dimred"],
+["umap","UMAP","Modern Dim. Reduction","","Preserves both local and global structure; faster than t-SNE with out-of-sample support.","Topology,Global structure,Fast,Out-of-sample,Riemannian","dimred"],
+["anomaly","Anomaly Detection","Anomaly Detection","","Identifies data points that deviate significantly from the normal distribution.","Outlier,Fraud detection,Isolation Forest,LOF,One-Class SVM","unsupervised"],
+["semisup","Semi-Supervised Learning","Semi-Supervised Learning","","Combines small labeled data with large unlabeled data via pseudo-labeling or self-training.","Few labels,Pseudo-labeling,Consistency,Self-training,Label efficiency","classicml"],
+["rl","Reinforcement Learning","Reinforcement Learning","","Agent learns a reward-maximizing policy by interacting with an environment.","Agent,Environment,Reward,Policy,MDP,Exploration","classicml"],
+["dqn","Q-Learning / DQN","Deep Q-Learning","","Replaces the Q-table with a neural network for pixel-level state spaces like Atari.","Bellman equation,Experience replay,Atari,Target network,DeepMind","rl"],
+["ppo","PPO","Proximal Policy Optimization","","Clips policy update ratios to prevent destabilizing updates; the most widely used RL algorithm.","Policy gradient,Clipping,On-policy,Stable,RLHF","rl"],
+["sac","SAC","Soft Actor-Critic","","Maximizes both reward and entropy for stable, sample-efficient continuous control.","Entropy,Off-policy,Continuous actions,Robotics,Sample-efficient","rl"],
+["rlhf","RLHF","RL from Human Feedback","","Fine-tunes LLMs using human preference comparisons via a learned reward model and PPO.","Human feedback,Reward model,PPO,InstructGPT,Alignment,ChatGPT","rl"],
+["dl","Deep Learning","Deep Learning","Neural nets","Multi-layer neural networks that automatically learn hierarchical features from raw data.","Hierarchical features,Raw data,GPU,Large scale,Representation learning","ml"],
+["foundations","Neural Network Foundations","Neural Network Foundations","","Core building blocks: neurons, layers, forward pass, backpropagation, and optimizers.","Neuron,Backpropagation,Forward pass,Weights,Layers","dl"],
+["activations","Activation Functions","Activation Functions","","Non-linear functions applied after linear transformations to enable deep network expressiveness.","Non-linearity,Gradient flow,Expressiveness","foundations"],
+["relu","ReLU","Rectified Linear Unit","","f(x)=max(0,x); default CNN activation, avoids vanishing gradients in the positive regime.","max(0,x),Sparse,Dying ReLU,Leaky ReLU,CNN default","activations"],
+["gelu","GELU","Smooth Activation","","Smooth Gaussian-gated activation; default in BERT, GPT, and modern Transformers.","Gaussian CDF,Smooth,BERT,GPT,Transformer default","activations"],
+["sigmoid","Sigmoid","Sigmoid Function","","Outputs probability in (0,1); used for binary classification and LSTM gates.","Probability output,Binary classification,LSTM gate,Vanishing gradient","activations"],
+["tanh","Tanh","Hyperbolic Tangent","","Zero-centered output in (-1,1); used in RNN hidden states.","Zero-centered,-1 to 1,RNN,GAN","activations"],
+["losses","Loss Functions","Loss Functions","","Scalar functions measuring prediction error that training minimizes via gradient descent.","Objective,Minimization,Task-specific,Error measure","foundations"],
+["ce","Cross Entropy","Cross Entropy","","Standard classification loss derived from maximum likelihood under a categorical distribution.","Log loss,MLE,Softmax,Multiclass,BCE","losses"],
+["focalloss","Focal Loss","Focal Loss","","Down-weights easy examples to focus training on hard negatives; used for class imbalance.","Class imbalance,Hard negatives,γ=2,RetinaNet,EROVMUS-AI","losses"],
+["elbo","ELBO","Evidence Lower Bound","","VAE training objective balancing reconstruction quality against KL regularization of the latent space.","VAE,KL divergence,Reconstruction,EDL,EROVMUS-AI r=0.5417","losses"],
+["mseloss","MSE / Huber","Mean Squared Error","","Quadratic regression loss; Huber variant is robust to outliers.","Regression,Gaussian noise,MAE,Huber,DQN","losses"],
+["contrloss","Contrastive / Triplet Loss","Contrastive / Triplet Loss","","Pulls similar pairs together and pushes dissimilar pairs apart in embedding space.","Metric learning,Triplet,NT-Xent,FaceNet,SimCLR,Margin","losses"],
+["optimizers","Optimizers","Optimizers","","Algorithms that update model parameters to minimize the loss function.","Gradient descent,Momentum,Adaptive LR,Hyperparameter","foundations"],
+["adam","Adam / AdamW","Adaptive Optimizer","","Adaptive optimizer combining gradient momentum and per-parameter learning rates; standard for Transformers.","Adaptive,Moments,Weight decay,AdamW,Transformer standard","optimizers"],
+["sgd","SGD + Momentum","Gradient Descent","","Mini-batch gradient descent with momentum; generalizes well for CNNs with careful scheduling.","Mini-batch,Momentum,Nesterov,LR schedule,Generalization","optimizers"],
+["rmsprop","RMSProp","Gradient Stabilizer","","Normalizes per-parameter updates by recent gradient magnitudes; preferred for RNNs.","Adaptive,RNN,Non-stationary,DQN,Per-parameter","optimizers"],
+["normlayers","Normalization Layers","Normalization","","Stabilize activation distributions to enable higher learning rates and faster convergence.","Covariate shift,Stability,Convergence,Deep networks","foundations"],
+["batchnorm","Batch Normalization","Batch Normalization","","Normalizes across the batch dimension with learned scale and shift; standard in CNNs.","Batch statistics,γ and β,Large batch,CNN,EfficientNet,EROVMUS-AI","normlayers"],
+["layernorm","Layer Normalization","Layer Normalization","","Normalizes per-sample across features; stable at batch size 1; standard in Transformers.","Per-sample,Feature dimension,Batch size 1,Transformer,NLP","normlayers"],
+["groupnorm","Group Normalization","Group Normalization","","Normalizes within channel groups; effective for small batches in detection and video tasks.","Groups,Small batch,Detection,Video,Instance Norm","normlayers"],
+["attention","Attention Mechanisms","Attention Mechanisms","","Dynamically weights input parts via Attention(Q,K,V)=softmax(QK^T/sqrt(d_k))xV.","Q K V,Softmax,Dynamic weighting,Sequence,O(n²)","foundations"],
+["mha","Multi-Head Attention","Multi-Head Attention","","H parallel attention heads each learning different relationship types; core of every Transformer.","H heads,Q K V projections,BERT,GPT,ViT,Bottleneck","attention"],
+["crossattn","Cross-Attention","Cross-Attention","","Decoder queries attend to encoder key-value pairs; core of seq2seq and diffusion conditioning.","Encoder-decoder,T5,BART,Conditioning,Whisper","attention"],
+["csam","CSAM","Channel-Spatial Attention","","Combines channel and spatial soft-attention gates on CNN feature maps.","Channel attention,Spatial attention,SE-Net,CBAM,EROVMUS-AI,Feature gating","attention"],
+["flashattn","Flash Attention","Flash Attention","","IO-aware fused CUDA kernel that reduces attention memory to O(N) and achieves 2-4x speedup.","IO-aware,CUDA kernel,O(N) memory,LLM training,Long context","attention"],
+["archs","Core Architectures","Core Architectures","","Major neural network families: CNNs, RNNs, Transformers, GNNs, MoE, and SSMs.","CNN,RNN,Transformer,GNN,Architecture families","dl"],
+["cnn","CNN","Convolutional Neural Network","","Exploits spatial locality via shared-weight filters to learn hierarchical image features.","Spatial locality,Translation invariance,Shared weights,Hierarchical,EROVMUS-AI","archs"],
+["efficientnet","EfficientNet","Efficient CNN","","Compound-scales depth, width, and resolution; EfficientNet-B0 achieves strong accuracy at 5.3M params.","Compound scaling,B0-B7,5.3M params,ImageNet,EROVMUS-AI backbone","cnn"],
+["resnet","ResNet","Residual Network","","Residual skip connections allow gradients to flow through very deep networks.","Skip connection,Identity shortcut,He et al.,Vanishing gradient,Backbone","cnn"],
+["unet","U-Net","Medical Segmentation","","Encoder-decoder with skip connections; designed for dense prediction with few training images.","Encoder-decoder,Skip connections,Segmentation,Dense prediction,Few images","cnn"],
+["convnext","ConvNeXt","Modern CNN","","Modernizes ResNet with Transformer design choices (depthwise conv, LayerNorm, GELU).","Depthwise conv,Inverted bottleneck,LayerNorm,GELU,ViT competitive","cnn"],
+["transformer","Transformer","Attention-based Architecture","","Pure self-attention + FFN blocks; parallelizable and scalable across NLP, vision, and science.","Vaswani 2017,Self-attention,FFN,Parallelizable,Scalable,AlphaFold","archs"],
+["gptarch","GPT family","Autoregressive Text Generation","","Decoder-only Transformer trained on next-token prediction; emergent few-shot capabilities at scale.","Decoder-only,Causal LM,Next-token,175B,Scaling laws,ChatGPT","transformer"],
+["bertarch","BERT family","Language Understanding","","Encoder-only Transformer pre-trained with masked language modeling; superior for NLU tasks.","Encoder-only,Bidirectional,MLM,NER,QA,RoBERTa","transformer"],
+["vit","ViT","Vision Transformer","","Splits images into patch tokens and applies a standard Transformer encoder.","Patches,[CLS] token,Positional embedding,DeiT,Swin,ImageNet","transformer"],
+["t5","T5 / BART / Seq2Seq","Encoder-Decoder","","Encoder-decoder Transformer framing every NLP task as text-in/text-out.","Sequence-to-sequence,Denoising,Summarization,Translation,T5,BART","transformer"],
+["rnn","RNN / LSTM / GRU","Recurrent Network","","Recurrent networks with hidden state; LSTM and GRU gates mitigate vanishing gradients.","Hidden state,LSTM gates,GRU,Vanishing gradient,Streaming","archs"],
+["gnn","GNN","Graph Neural Network","","Message-passing networks that aggregate neighbor features on graph-structured data.","Message passing,GCN,GAT,GraphSAGE,Molecular,Knowledge graph","archs"],
+["genai","Generative AI","Generative AI","","Models that learn data distributions and sample new realistic images, text, audio, or video.","Data distribution,Sampling,GAN,Diffusion,VAE,Autoregressive","dl"],
+["gan","GAN","Adversarial Generation","","Generator and Discriminator trained adversarially; powerful but prone to mode collapse.","Generator,Discriminator,Minimax,Mode collapse,WGAN,2014","genai"],
+["stylegan","StyleGAN","Face Generation","","Injects disentangled style at each resolution via AdaIN for photorealistic face generation.","Style injection,AdaIN,Disentangled,Coarse-to-fine,Photorealistic","gan"],
+["cyclegan","CycleGAN","Image Translation","","Unpaired image-to-image translation using cycle-consistency loss.","Unpaired,Cycle consistency,horse↔zebra,Pix2Pix,Two generators","gan"],
+["vae","VAE / Autoencoder","Variational Autoencoder","","Encoder outputs mean and variance; reparameterization enables a smooth generative latent space.","Latent space,Reparameterization,μ σ,KL divergence,Interpolation,Latent Diffusion","genai"],
+["diffusion","Diffusion Models","Diffusion Models","","Learns to reverse a gradual Gaussian noising process for high-quality image generation.","Denoising,U-Net,Gaussian noise,T steps,DDIM,No mode collapse","genai"],
+["sd","Stable Diffusion","Text-to-Image Generation","","Latent diffusion with CLIP text conditioning; open-source text-to-image foundation model.","Latent space,VAE,CLIP,Cross-attention,Open-source,Text-to-image","diffusion"],
+["ddpm","DDPM / DDIM","Noise Diffusion","","Modern 1000-step diffusion framework; DDIM accelerates sampling 10-50x.","Ho 2020,Markov chain,1000 steps,DDIM,Non-Markovian,Score matching","diffusion"],
+["autoregressive","Autoregressive Models","Autoregressive Generation","","Generates each token conditioned on all previous ones; exact likelihood, no mode collapse.","Sequential,Conditional,Exact likelihood,GPT,PixelCNN,WaveNet","genai"],
+["ssl","Self-Supervised Learning","Self-Supervised Learning","SSL","Creates supervisory signals from data itself to learn representations without human labels.","No annotations,Pretext task,Transfer,Representation,Annotation-free","dl"],
+["contrastive","Contrastive Learning","Contrastive Learning","","Pulls augmented views of the same image together and pushes different images apart.","Positive pairs,Negative pairs,Augmentation invariance,Batch size,NT-Xent","ssl"],
+["simclr","SimCLR","Similarity Learning","","Contrastive SSL with NT-Xent loss; requires very large batches (4096+) for enough negatives.","NT-Xent,Large batch,4096,Augmentation,EROVMUS-AI small batch issue","contrastive"],
+["moco","MoCo v2","Momentum Contrast","","Maintains a queue of 65,536 encoded negatives via a momentum encoder; small-batch friendly.","Queue,Momentum encoder,65536 keys,Small batch OK,EROVMUS-AI F1=0.837","contrastive"],
+["byol","BYOL","Negative-free Learning","","SSL without negative pairs; EMA target network with asymmetric predictor prevents collapse.","No negatives,EMA,Predictor head,Stop-gradient,Asymmetry,DeepMind","contrastive"],
+["dino","DINO / DINOv2","Self-Distillation","","Self-distillation ViT that discovers semantic segmentation structure without labels.","Self-distillation,ViT,Attention maps,DINOv2,LVD-142M,Zero-shot","contrastive"],
+["maskedlearn","Masked Learning","Masked Learning","","Masks parts of input and trains the model to reconstruct the hidden content.","Masking,Reconstruction,Contextual,Scalable","ssl"],
+["mae","MAE","Masked Autoencoder","","Masks 75% of image patches; efficient ViT encoder reconstructs only from visible patches.","75% masking,ViT encoder,Asymmetric,Pixel reconstruction,Efficient,He 2022","maskedlearn"],
+["bertmlm","BERT Masking (MLM)","Token Masking","","Predicts 15% randomly masked tokens using full bidirectional context.","[MASK],15%,Bidirectional,BERT,RoBERTa,ELECTRA","maskedlearn"],
+["detect_seg","Detection & Segmentation","Detection & Segmentation","","Computer vision tasks for localizing and categorizing objects via boxes or pixel masks.","Bounding box,mAP,IoU,Semantic,Instance,Localization","dl"],
+["yolo","YOLO","Real-time Detection","","Single-pass detector that simultaneously predicts bounding boxes and classes in real time.","Single pass,Real-time,Grid,EROVMUS-AI classify vs detect,F1=0.88 vs 0.46","detect_seg"],
+["fasterrcnn","Faster R-CNN","Region Proposal","","Two-stage detector with a shared Region Proposal Network for high-accuracy detection.","RPN,RoI Pooling,Two-stage,High accuracy,Feature sharing","detect_seg"],
+["maskrcnn","Mask R-CNN","Instance Segmentation","","Extends Faster R-CNN with a parallel mask head for instance segmentation.","Instance segmentation,Mask head,RoIAlign,Panoptic,Overlapping objects","detect_seg"],
+["detr","DETR","Transformer-based Detection","","Frames detection as set prediction with Transformer encoder-decoder; no NMS or anchors needed.","Set prediction,Object queries,No NMS,No anchors,Deformable DETR,RT-DETR","detect_seg"],
+["sam","SAM / SAM 2","Segment Anything","","Foundation model accepting point/box/text prompts to segment any object zero-shot.","Foundation model,Zero-shot,SA-1B,Prompt-based,SAM 2,Video","detect_seg"],
+["uncertainty","Uncertainty & Calibration","Uncertainty & Calibration","Safety-critical","Quantifying prediction confidence; well-calibrated models reflect true correctness probabilities.","Calibration,ECE,Confidence,Safety-critical,Reliability diagram,NLL","dl"],
+["mcdropout","MC Dropout","Uncertainty Estimation","","Runs T stochastic forward passes with dropout active to approximate Bayesian uncertainty.","Bayesian approximation,T=30,Variance,r=0.2865,EROVMUS-AI,Gal 2016","uncertainty"],
+["edl","EDL","Evidential Learning","","Outputs a Dirichlet distribution over class probabilities for single-pass uncertainty estimation.","Dirichlet,Concentration,Single pass,r=0.5417,EROVMUS-AI,Sensoy 2018","uncertainty"],
+["tempscaling","Temperature Scaling","Temperature Scaling","","Post-hoc calibration dividing logits by a scalar T to minimize NLL on a validation set.","Post-hoc,Scalar T,Logits,NLL,ECE 0.102,EROVMUS-AI","uncertainty"],
+["deepensemble","Deep Ensemble","Deep Ensemble","","Averages M independently trained models; disagreement measures uncertainty; the gold standard.","M models,Disagreement,Gold standard,M× cost,Lakshminarayanan 2017","uncertainty"],
+["conformal","Conformal Prediction","Conformal Prediction","","Guarantees prediction sets containing the true label with probability at least 1-alpha.","Coverage guarantee,Distribution-free,Prediction set,α,Medical AI,Safety","uncertainty"],
+["training","Training & Optimization Techniques","Training Techniques","","Techniques improving generalization, stability, and efficiency beyond architecture choice.","Generalization,Regularization,Transfer,Efficiency,Overfitting","dl"],
+["transfer","Transfer Learning","Transfer Learning","","Initializes with pre-trained weights so the model leverages general features from large datasets.","Pre-trained,ImageNet,Fine-tuning,Backbone,Feature extraction,EROVMUS-AI","training"],
+["lora","LoRA / QLoRA","Parameter-efficient Fine-tuning","","Adds trainable low-rank matrices to frozen weights; 10-1000x fewer parameters than full fine-tuning.","Low-rank,ΔW=AB,Freeze,4-bit,70B model,Efficient","training"],
+["dropout_reg","Dropout","Dropout","","Randomly zeros activations during training to prevent co-adaptation and overfitting.","Co-adaptation,p=0.1-0.5,Inverted dropout,MC Dropout dual-use,EROVMUS-AI","training"],
+["augmentation","Data Augmentation","Data Augmentation","","Applies random label-preserving transforms to expand effective training set size.","Label-preserving,Random crop,Color jitter,RandomErasing p=0.3,EROVMUS-AI,SSL","training"],
+["mixup","Mixup / CutMix","Data Mixing","","Trains on convex combinations of image pairs with proportionally mixed labels.","Convex combination,CutMix,Calibration,Adversarial,EfficientNet ViT","training"],
+["crossval","Cross Validation & Group Splits","Cross Validation","","GroupKFold ensures samples from the same domain never appear in both train and validation.","K-Fold,GroupKFold,LOGO,Data leakage,Domain,EROVMUS-AI group split","training"],
+["llms","Large Language Models","Large Language Models","LLM","Transformer models pre-trained on trillions of tokens with emergent in-context learning abilities.","Trillions of tokens,Emergent,In-context learning,Chain-of-thought,RLHF,Scale","dl"],
+["gpt_llm","GPT-4 / o1 (OpenAI)","OpenAI Model","","GPT-4 multimodal model; o1/o3 reasoning models scale test-time compute for math and coding.","Multimodal,RLHF,GPT-4o,o1,Test-time compute,Reasoning","llms"],
+["claude_llm","Claude (Anthropic)","Anthropic Model","","Anthropic model trained with Constitutional AI for helpfulness, harmlessness, and honesty.","Constitutional AI,HHH,200K context,Harmless,Claude 4,Anthropic","llms"],
+["llama_llm","LLaMA / Mistral (Open)","Open-source Models","","Meta open-weight LLM family; Mixtral adds sparse MoE for efficiency.","Open-weight,405B,MoE,Sliding window,Mixtral,Community","llms"],
+["deepseek_llm","DeepSeek-R1 / V3","Reasoning-focused","","Trained with pure RL (GRPO) for emergent chain-of-thought; matches o1 on math and coding.","GRPO,Pure RL,Chain-of-thought,MoE,671B,Compute efficient,Open-source","llms"],
+["gemini_llm","Gemini (Google DeepMind)","Google Model","","Natively multimodal Google model with 1M token context via ring attention.","Native multimodal,1M context,Ring attention,Google Search,Ultra Pro Nano","llms"],
+["multimodal","Multimodal Models","Multimodal Models","","Models processing text, image, audio, and video within a shared representation space.","Cross-modal,VQA,Image captioning,Text-to-image,Shared embedding","dl"],
+["clip","CLIP","Image + Text","","Jointly trains image and text encoders on 400M pairs; enables zero-shot classification.","Contrastive,400M pairs,Zero-shot,Shared embedding,DALL-E,Stable Diffusion","multimodal"],
+["llava","Flamingo / LLaVA","Multimodal Reasoning","","Connects a CLIP vision encoder to an LLM via linear projection for visual instruction following.","Cross-attention,Perceiver,Frozen encoders,LLaVA,Instruction tuning,Few-shot","multimodal"],
+["omni","GPT-4o / Gemini Omni","Omni Model","","Unified model processing text, audio, and image in a single forward pass for real-time interaction.","Unified,Single forward pass,Real-time,Low latency,All modalities","multimodal"]
+,
+["agents","AI Agents","Agentic AI","Agentic","LLM-powered systems that autonomously plan, call tools, and execute multi-step tasks.","LLM,Planning,Tool use,Autonomy,Multi-step","dl"],
+["react","ReAct","Reasoning + Acting","","Interleaves chain-of-thought reasoning with tool actions and observations in a loop.","Chain-of-thought,Tool use,Loop,Yao 2022,Search","agents"],
+["tooluse","Tool Use / Function Calling","","","LLMs invoke external APIs, code execution, or search by outputting structured JSON.","JSON,API,Code execution,Structured output,LangChain","agents"],
+["memory_agent","Agent Memory","","","Combines in-context, vector-DB, episodic, and knowledge-graph memory for persistent agent state.","In-context,Vector DB,RAG,Episodic,Knowledge graph","agents"],
+["multiagent","Multi-Agent Systems","","","Multiple specialized LLM agents collaborate via an orchestrator to solve complex tasks.","AutoGen,CrewAI,LangGraph,Orchestrator,Collaboration","agents"],
+["tot","Tree / Graph of Thought","","","Explores multiple reasoning branches in a tree and backtracks; improves planning and math.","Tree search,Backtracking,Planning,Math,CoT extension","agents"],
+["codeagent","Code Agents","","","Agents that iteratively write, execute, and debug code; evaluated on SWE-bench.","Code execution,SWE-bench,Devin,Claude Code,Debugging","agents"],
+["rag","Retrieval-Augmented Generation","RAG","","Augments LLM generation with retrieved document chunks to reduce hallucination.","Vector DB,FAISS,Embedding,Hallucination,Knowledge","llms"],
+["ragadv","Advanced RAG","","","Improves retrieval with HyDE, reranking, hybrid BM25+dense search, and graph RAG.","HyDE,Reranking,BM25,Hybrid search,Graph RAG","rag"],
+["testtimecompute","Test-time Compute Scaling","","2024-25","Scales inference compute via long chain-of-thought and MCTS to improve reasoning quality.","o1,o3,Chain-of-thought,MCTS,PRM,Inference scaling","llms"],
+["prompting","Prompt Engineering","","","Designs zero-shot, few-shot, and chain-of-thought inputs to elicit desired LLM behavior.","Zero-shot,Few-shot,CoT,Structured,In-context learning","llms"],
+["speculative","Speculative Decoding / vLLM","LLM Efficiency","","Draft model proposes tokens verified in parallel by a large model for 2-4x speedup.","Draft model,PagedAttention,KV cache,vLLM,Throughput,2-4x speedup","llms"],
+["moe","Mixture of Experts","MoE","","Routes each token to k expert FFN layers; scales total parameters with sparse activation.","Sparse,Gating,Routing,Mixtral,DeepSeek,Efficient","archs"],
+["ssm","Mamba / SSM","State Space Models","2023","Processes sequences in linear time via selective state scan; competitive with Transformers.","Linear complexity,Selective scan,Gu 2023,Long context,Efficient","archs"],
+["compression","Model Compression","","","Reduces model size via pruning, distillation, and quantization for efficient deployment.","Pruning,Distillation,Quantization,INT4,Edge,GGUF","training"],
+["quantization","Quantization","","","Lowers weight precision to INT4/INT8; enables 70B models on consumer GPUs.","INT4,GPTQ,AWQ,GGUF,PTQ,QAT,Consumer GPU","compression"],
+["distillation","Knowledge Distillation","","","Trains a small student model to mimic a large teacher soft output probabilities.","Teacher-student,Soft labels,Dark knowledge,DistilBERT,Phi","compression"],
+["videogen","Video Generation","","2024","Generates temporally consistent video from text; Sora uses a Diffusion Transformer on patches.","Sora,DiT,Temporal,Kling,Text-to-video,OpenAI 2024","genai"],
+["nerf","NeRF / Gaussian Splatting","3D Generation","","Represents 3D scenes as implicit MLP radiance fields or explicit Gaussian splats.","NeRF,Ray marching,3DGS,Real-time,AR VR,Robotics","genai"],
+["audiogen","Audio & Music Generation","","","Generates speech, music, and sound effects via autoregressive or diffusion models.","WaveNet,TTS,MusicGen,Stable Audio,AudioCraft,Speech","genai"],
+["gcn","GCN / GAT","","","Aggregates neighbor features spectrally (GCN) or with learned attention weights (GAT).","Message passing,Neighborhood,Spectral,Edge weights,Attention","gnn"],
+["graphsage","GraphSAGE / PinSage","","","Inductive GNN sampling fixed-size neighborhoods; scales to billion-node graphs.","Inductive,Sampling,Pinterest,3B nodes,Recommendation","gnn"],
+["bioai","Molecular & Bio AI","Scientific AI","","AI for protein structure, drug discovery, molecular generation, and genomics.","AlphaFold,Drug discovery,Genomics,Protein,Molecular","dl"],
+["alphafold","AlphaFold 2 / 3","","","Predicts 3D protein structure from sequence using Evoformer attention; solved CASP14.","Evoformer,MSA,CASP14,Protein structure,UniProt,DeepMind","bioai"],
+["proteinlm","Protein Language Models","","","BERT-style models pre-trained on protein sequences; ESM-2 enables structure prediction.","ESM-2,ProtTrans,ESMFold,Sequence,Evolutionary,Meta","bioai"],
+["molgen","Molecular Generation","","","Designs novel drug-like molecules using graph VAEs, diffusion, or RL optimization.","JTVAE,DiffSBDD,RL,ADMET,Drug design,Graph VAE","bioai"],
+["genomicsai","Genomics AI","","","Predicts gene expression and cell function from DNA/RNA sequences using deep learning.","DNA-BERT,Enformer,Geneformer,Single-cell,Gene expression,k-mer","bioai"],
+["safety","AI Safety & Interpretability","","","Ensures AI systems are aligned, interpretable, and robust against failures and misuse.","Alignment,Interpretability,Red-teaming,Robustness,Trust","dl"],
+["mechinterp","Mechanistic Interpretability","","","Reverse-engineers neural network computations via circuits, superposition, and sparse autoencoders.","Circuits,Superposition,SAE,Induction heads,Anthropic,Neel Nanda","safety"],
+["redteam","Red-teaming & Robustness","","","Systematically finds model failures via jailbreaks, adversarial inputs, and distribution shifts.","Jailbreak,Adversarial,PAIR,GCG,Prompt injection,Evaluation","safety"],
+["watermark","AI Detection & Watermarking","","","Embeds statistical signals in LLM outputs or images to enable AI-generated content detection.","Watermark,Detection,GPTZero,Statistical,Kirchenbauer","safety"]
+];
+
+// Build tree structure
+var byId = {};
+var children = {};
+nodes.forEach(function(n) {
+  byId[n[0]] = n;
+  children[n[0]] = [];
+});
+nodes.forEach(function(n) {
+  var pid = n[6];
+  if (pid && children[pid]) children[pid].push(n[0]);
+});
+
+var expanded = {"root":true,"ml":true,"dl":true,"ssl":true,"classicml":true};
+var activeId = null;
+
+function render(id, depth) {
+  var n = byId[id];
+  var kids = children[id] || [];
+  var hasKids = kids.length > 0;
+  var open = !!expanded[id];
+  var pl = (6 + depth * 14) + "px";
+  var html = '<div id="wrap_' + id + '">';
+  html += '<div class="row' + (activeId===id?' on':'') + '" id="row_'+id+'" onclick="tap(\''+id+'\')" style="padding-left:'+pl+'">';
+  html += '<span class="tog">' + (hasKids ? (open ? '▾' : '▸') : '·') + '</span>';
+  html += '<span class="en">' + n[1] + '</span>';
+  html += '<span class="sep">→</span>';
+  html += '<span class="fa">' + n[2] + '</span>';
+  if (n[3]) html += '<span class="bdg">' + n[3] + '</span>';
+  html += '</div>';
+  if (hasKids) {
+    html += '<div id="kids_'+id+'" style="display:'+(open?'block':'none')+';border-left:1px solid #ddd;margin-left:13px">';
+    kids.forEach(function(cid) { html += render(cid, depth+1); });
+    html += '</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function build() {
+  document.getElementById('tree').innerHTML = render('root', 0);
+}
+
+function tap(id) {
+  var n = byId[id];
+  if (!n) return;
+  if (activeId) {
+    var old = document.getElementById('row_'+activeId);
+    if (old) old.className = 'row';
+  }
+  activeId = id;
+  var row = document.getElementById('row_'+id);
+  if (row) row.className = 'row on';
+  var tags = (n[5]||'').split(',').map(function(t){ return '<span class="tag">'+t.trim()+'</span>'; }).join('');
+  document.getElementById('info').innerHTML = '<b>' + n[1] + '</b><i>' + n[2] + '</i>' + n[4] + '<div style="margin-top:6px">' + tags + '</div>';
+  var kd = document.getElementById('kids_'+id);
+  if (kd) {
+    if (expanded[id]) { delete expanded[id]; kd.style.display='none'; }
+    else { expanded[id]=true; kd.style.display='block'; }
+    var tog = document.querySelector('#row_'+id+' .tog');
+    if (tog) tog.textContent = expanded[id] ? '▾' : '▸';
+  }
+}
+
+function expandAll() {
+  nodes.forEach(function(n){ expanded[n[0]]=true; });
+  build();
+}
+function collapseAll() {
+  expanded = {"root":true};
+  build();
+}
+
+function search(q) {
+  q = q.trim().toLowerCase();
+  if (!q) { build(); return; }
+  function matches(id) {
+    var n = byId[id];
+    if (!n) return false;
+    if (n[1].toLowerCase().indexOf(q)>=0 || n[2].indexOf(q)>=0 ||
+        n[4].toLowerCase().indexOf(q)>=0 || (n[5]||'').toLowerCase().indexOf(q)>=0) return true;
+    return (children[id]||[]).some(matches);
+  }
+  function hi(s) {
+    return s.replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'), function(m){ return '<mark>'+m+'</mark>'; });
+  }
+  function renderS(id, depth) {
+    if (!matches(id)) return '';
+    var n = byId[id];
+    var kids = (children[id]||[]);
+    var pl = (6 + depth*14)+'px';
+    var html = '<div><div class="row" onclick="tap(\''+id+'\')" style="padding-left:'+pl+'">';
+    html += '<span class="tog">'+(kids.length?'▾':'·')+'</span>';
+    html += '<span class="en">'+hi(n[1])+'</span><span class="sep">→</span><span class="fa">'+hi(n[2])+'</span>';
+    if(n[3]) html += '<span class="bdg">'+n[3]+'</span>';
+    html += '</div>';
+    if(kids.length){
+      html += '<div style="display:block;border-left:1px solid #ddd;margin-left:13px">';
+      kids.forEach(function(cid){ html += renderS(cid, depth+1); });
+      html += '</div>';
+    }
+    html += '</div>';
+    return html;
+  }
+  document.getElementById('tree').innerHTML = renderS('root', 0);
+}
+
+build();
+</script>
+</body>
+</html>
